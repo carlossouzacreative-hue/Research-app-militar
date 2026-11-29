@@ -41,6 +41,8 @@
   function log(type, extra) {
     var e = { t: now(), type: type };
     if (extra) for (var k in extra) if (extra[k] !== undefined) e[k] = extra[k];
+    if (typeof e.target === 'string') e.target = maskNome(e.target);
+    if (typeof e.note === 'string') e.note = maskNome(e.note);
     queue.push(e);
     if (queue.length > 3000) queue.splice(0, queue.length - 3000);
     if (queue.length >= 15) flush();
@@ -83,7 +85,7 @@
           return location.reload();
         }
         released = j.released || 0;
-        if (typeof j.nome === 'string' && j.nome !== (window.PROTO.nome || '')) { window.PROTO.nome = j.nome; if (cur && !app.querySelector('.flow')) window.PROTO.rerender(); }
+        if (typeof j.nome === 'string' && j.nome !== (window.PROTO.nome || '')) { if (j.nome) nomesVistos.push(j.nome); window.PROTO.nome = j.nome; if (cur && !app.querySelector('.flow')) window.PROTO.rerender(); }
         if (seenSkip !== null && (j.skip || 0) > seenSkip) { seenSkip = j.skip; if (run) doneTask(); }
         if (seenPay !== null && (j.payRecv || 0) > seenPay) {
           seenPay = j.payRecv;
@@ -417,8 +419,41 @@
       el.remove();
     }, 1400);
   }
+  // Privacidade: o nome da pessoa (e cada parte dele) nunca vai para o log nem para o Clarity.
+  // Troca por "[nome]" sem diferenciar maiusculas/acentos; vale tambem para os nomes padrao da persona.
+  var NOME_PARTICULAS = { da: 1, de: 1, do: 1, das: 1, dos: 1, di: 1, du: 1, del: 1 };
+  function nomePalavras() {
+    var fontes = [(window.PROTO && window.PROTO.nome) || '', 'Rafael Almeida Nogueira'].concat(nomesVistos), seen = {}, out = [];
+    fontes.forEach(function (n) {
+      String(n).split(/[^\p{L}\p{N}]+/u).forEach(function (w) {
+        var f = fold(w);
+        if (f.length >= 2 && !NOME_PARTICULAS[f] && !seen[f]) { seen[f] = 1; out.push(f); }
+      });
+    });
+    return out;
+  }
+  var nomesVistos = [];   // nomes que o moderador ja definiu nesta sessao (mesmo que depois tenham mudado)
+  function maskNome(text) {
+    text = String(text);
+    var words = nomePalavras();
+    if (!text || !words.length) return text;
+    var folded = '', pos = [];
+    for (var i = 0; i < text.length; i++) {
+      var f = fold(text.charAt(i));
+      for (var j = 0; j < f.length; j++) { folded += f.charAt(j); pos.push(i); }
+    }
+    var esc = function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var inteiras = words.slice().sort(function (x, y) { return y.length - x.length; }).map(esc), inicios = [];
+    words.forEach(function (w) { for (var l = 3; l < w.length; l++) inicios.push(w.slice(0, l)); });
+    inicios.sort(function (x, y) { return y.length - x.length; });
+    var re = new RegExp('(?<![\\p{L}\\p{N}])(?:(?:' + inteiras.join('|') + ')(?![\\p{L}\\p{N}])' + (inicios.length ? '|(?:' + inicios.map(esc).join('|') + ')$' : '') + ')', 'gu');
+    var hits = [], m;
+    while ((m = re.exec(folded))) hits.push([pos[m.index], pos[m.index + m[0].length - 1] + 1]);
+    for (var k = hits.length - 1; k >= 0; k--) text = text.slice(0, hits[k][0]) + '[nome]' + text.slice(hits[k][1]);
+    return text.replace(/(\[nome\][\s,.!?-]*){2,}/g, '[nome] ');
+  }
   function describe(el) {
-    var txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    var txt = maskNome((el.textContent || '').trim().replace(/\s+/g, ' ')).slice(0, 30);
     return el.tagName.toLowerCase() + (txt ? ':' + txt : '');
   }
 
@@ -578,7 +613,7 @@
         epoch = typeof c.epoch === 'number' ? c.epoch : 0;
         seenPay = c.payRecv || 0;
         seenSkip = c.skip || 0;
-        window.PROTO.nome = c.nome || '';
+        window.PROTO.nome = c.nome || ''; if (c.nome) nomesVistos.push(c.nome);
         if (state.epoch !== undefined && state.epoch !== epoch) {
           // o moderador reiniciou o teste: tudo, ou só o cenário A/B (volta ao começo daquele cenário)
           var at = c.scope === 'A' || c.scope === 'B' ? plan.findIndex(function (x) { return x.k === 'sc' && x.sc === c.scope; }) : -1;

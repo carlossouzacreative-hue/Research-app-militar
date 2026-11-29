@@ -130,10 +130,56 @@ function tokenOk(url) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Privacidade: o nome do participante (e cada parte dele) nunca vai para o log.
+// Defesa em profundidade: o front ja troca por "[nome]", e aqui o servidor confere de novo antes de gravar.
+const NOME_PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'di', 'du', 'del']);
+const foldStr = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function nomePalavras(p) {
+  const gt = gates[p] || {};
+  const fontes = [gt.nome || '', 'Rafael Almeida Nogueira'].concat(Array.isArray(gt.nomesVistos) ? gt.nomesVistos : []);
+  const seen = new Set();
+  for (const n of fontes) {
+    for (const w of String(n).split(/[^\p{L}\p{N}]+/u)) {
+      const f = foldStr(w);
+      if (f.length >= 2 && !NOME_PARTICULAS.has(f)) seen.add(f);
+    }
+  }
+  return [...seen];
+}
+function maskNome(text, words) {
+  text = String(text);
+  if (!text || !words.length) return text;
+  let folded = '';
+  const pos = [];
+  for (let i = 0; i < text.length; i++) {
+    const f = foldStr(text[i]);
+    for (let j = 0; j < f.length; j++) { folded += f[j]; pos.push(i); }
+  }
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // palavra inteira, ou o comeco de uma palavra no FIM do texto (log antigo cortado em 30 caracteres, ex.: "Zuleic")
+  const inteiras = words.slice().sort((a, b) => b.length - a.length).map(esc);
+  const inicios = [];
+  for (const w of words) for (let l = 3; l < w.length; l++) inicios.push(w.slice(0, l));
+  inicios.sort((a, b) => b.length - a.length);
+  const re = new RegExp('(?<![\\p{L}\\p{N}])(?:(?:' + inteiras.join('|') + ')(?![\\p{L}\\p{N}])' + (inicios.length ? '|(?:' + inicios.map(esc).join('|') + ')$' : '') + ')', 'gu');
+  const hits = [];
+  let m;
+  while ((m = re.exec(folded))) hits.push([pos[m.index], pos[m.index + m[0].length - 1] + 1]);
+  for (let k = hits.length - 1; k >= 0; k--) text = text.slice(0, hits[k][0]) + '[nome]' + text.slice(hits[k][1]);
+  return text.replace(/(\[nome\][\s,.!?-]*){2,}/g, '[nome] ');
+}
+function semNome(p, e) {
+  const words = nomePalavras(p);
+  if (!words.length) return e;
+  const o = Object.assign({}, e);
+  for (const k of ['target', 'note']) if (typeof o[k] === 'string') o[k] = maskNome(o[k], words);
+  return o;
+}
+
 function appendEvents(p, events) {
   const file = path.join(SESSIONS, p + '.jsonl');
   const ts = Date.now();
-  const lines = events.map((e) => JSON.stringify(Object.assign({ p, ts }, e))).join('\n') + '\n';
+  const lines = events.map((e) => JSON.stringify(Object.assign({ p, ts }, semNome(p, e)))).join('\n') + '\n';
   fs.appendFileSync(file, lines);
 }
 
@@ -255,6 +301,7 @@ async function handleApi(req, res, url) {
       // nome como a pessoa quiser ver (ate 4 palavras, so letras); personaliza o app e nunca vai para o log
       const n = String(body.nome || '').trim().split(/\s+/).slice(0, 4).map(w => w.replace(/[^\p{L}'-]/gu, '')).filter(Boolean).join(' ').slice(0, 40);
       gt.nome = n;
+      if (n) gt.nomesVistos = Array.from(new Set((gt.nomesVistos || []).concat(n))).slice(-10);   // lembra nomes anteriores para continuar mascarando
     }
     if (body.action === 'skip') { gt.skip = (gt.skip || 0) + 1; appendEvents(p, [{ t: Date.now(), type: 'mod_flag', flag: 'encerrou_tarefa' }]); }
     if (body.action === 'confirm') { gt.payOk = true; appendEvents(p, [{ t: Date.now(), type: 'mod_flag', flag: 'confirmou_pagamento', scenario: 'B' }]); }

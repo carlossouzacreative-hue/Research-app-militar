@@ -4,7 +4,7 @@
 //   data-tap="copy"  -> reage mas não navega (copiar)
 //   data-ui="a:arg"  -> ação interna (calendário, horário, formulário, Pix)
 //   data-field="x"   -> campo preenchível
-//   data-id="nome"   -> nome do elemento nos logs
+//   data-id="nome"   -> nome do elemento nos logs (elementos que mostram o nome da pessoa tambem levam data-clarity-mask="true")
 //   data-base="ID"   -> tela "de fundo" (sheets compartilham a base; usado só na animação)
 // Qualquer toque fora disso é registrado como "toque morto" (o que queremos medir).
 (function () {
@@ -120,7 +120,7 @@
   function topbar(title, back) {
     return '<div class="topbar">' + (back === false ? '' : '<div class="back" data-go="back" data-id="voltar">&lt;</div>') + '<h2>' + title + '</h2></div>';
   }
-  var H = function (t, s) { return '<' + (s || 'h1') + ' style="margin-left:24px;margin-right:24px">' + t + '</' + (s || 'h1') + '>'; };
+  var H = function (t, s, attrs) { return '<' + (s || 'h1') + ' style="margin-left:24px;margin-right:24px"' + (attrs || '') + '>' + t + '</' + (s || 'h1') + '>'; };
 
   // ---------- Início ----------
   function sections(act) {
@@ -134,8 +134,8 @@
   }
   function homeA(withBooking) {
     var b = bookingData();
-    return H('Olá, ' + esc(nome1()) + '!') + '<h2 style="margin:4px 24px 0">Status</h2>' +
-      '<div class="card" style="margin-top:8px"><h3 data-id="nome">' + esc(nomeCompleto()) + '</h3>' +
+    return H('Olá, ' + esc(nome1()) + '!', null, ' data-id="cabecalho_saudacao" data-clarity-mask="true"') + '<h2 style="margin:4px 24px 0">Status</h2>' +
+      '<div class="card" style="margin-top:8px"><h3 data-id="nome" data-clarity-mask="true">' + esc(nomeCompleto()) + '</h3>' +
       '<div style="display:flex;margin-top:14px">' + tag('CDI indisponível online') + '</div>' +
       dead('Emitir CDI', 'btn_emitir_cdi_desabilitado', 'disabled', 'margin-top:8px') +
       '<p class="cap" style="margin:4px 0 0">A emissão online de documentos está indisponível. Para obter o CDI, agende um atendimento na Junta Militar ' + link44('O que preciso levar?', 'link_o_que_levar', 'A04') + '</p>' +
@@ -156,8 +156,8 @@
       : s === 'proc' ? '<div class="btn disabled" data-id="btn_emitir_cdi_carregando" style="margin-top:8px"><span class="dd"><i>.</i><i>.</i><i>.</i></span></div>'
       : s === 'expired' ? dead('Pagar taxa', 'btn_pagar_taxa_desabilitado', 'disabled', 'margin-top:8px')
       : go('Pagar taxa', 'btn_pagar_taxa', dest, '', 'margin-top:8px');
-    return H('Olá, ' + esc(nome1()) + '!') + '<h2 style="margin:4px 24px 0">Status</h2>' +
-      '<div class="card" style="margin-top:8px"><h3 data-id="nome">' + esc(nomeCompleto()) + '</h3>' +
+    return H('Olá, ' + esc(nome1()) + '!', null, ' data-id="cabecalho_saudacao" data-clarity-mask="true"') + '<h2 style="margin:4px 24px 0">Status</h2>' +
+      '<div class="card" style="margin-top:8px"><h3 data-id="nome" data-clarity-mask="true">' + esc(nomeCompleto()) + '</h3>' +
       '<div style="display:flex;margin-top:14px">' + tag(s === 'expired' ? 'Pix do CDI expirado' : cdiTag(s)) + '</div>' + b +
       (s === 'expired' ? '<p class="cap warn" style="margin:8px 0 0">' + WARN_TRIED + '</p>' : '') +
       (s === 'ready' ? '<p class="cap" style="margin:8px 0 0">✓ Pagamento confirmado</p>' : '') +
@@ -212,7 +212,7 @@
       return '<div class="menu-row"' + (d ? ' data-go="' + d + '"' : '') + ' data-id="' + id + '"><span>' + t + '</span><i></i></div>';
     };
     return '<h2 style="margin:38px 24px 0">Perfil</h2>' +
-      '<div class="card" style="margin-top:8px;height:191px"><div style="display:flex;align-items:center;gap:12px;height:44px"><div style="width:36px;height:36px;border-radius:50%;background:var(--neutral-200);flex:none"></div><div><h3>' + esc(nomeCompleto()) + '</h3><div class="label">' + esc(nome1().toLowerCase()) + '@email.com</div></div></div>' +
+      '<div class="card" style="margin-top:8px;height:191px"><div style="display:flex;align-items:center;gap:12px;height:44px"><div style="width:36px;height:36px;border-radius:50%;background:var(--neutral-200);flex:none"></div><div><h3 data-id="perfil_nome" data-clarity-mask="true">' + esc(nomeCompleto()) + '</h3><div class="label" data-id="perfil_email" data-clarity-mask="true">' + esc(nome1().toLowerCase()) + '@email.com</div></div></div>' +
       '<div class="divider" style="margin-top:18px"></div><div style="margin-top:16px">' + row('Pagamentos', 'item_pagamentos', pay) + row('Editar perfil', 'item_editar_perfil') + '</div></div>' +
       '<div class="card" style="margin-top:8px;padding-bottom:24px"><h3>Preferências</h3>' + row('Configurações', 'item_configuracoes') + row('Tema', 'item_tema') + row('Termos e privacidade', 'item_termos') + '</div>' +
       '<div class="card line" style="margin-top:40px;padding:6px 16px">' + '<div class="menu-row" data-id="btn_sair"><span>Sair</span><i></i></div></div>';
