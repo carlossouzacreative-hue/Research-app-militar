@@ -508,26 +508,38 @@
     var box = e.target.closest && e.target.closest('[data-cb]');
     if (box) setTimeout(function () { if (!box.contains(document.activeElement)) { box.classList.remove('open'); if (box.parentNode) box.parentNode.style.zIndex = ''; } }, 220);
   });
-  // teclado virtual: sobe o sheet para o campo e a lista continuarem visíveis
+  // teclado virtual: sobe o sheet para o campo e a lista continuarem visiveis.
+  // Mede a posicao "natural" (sem a translacao atual), pode subir alem do topo do sheet e,
+  // se mesmo assim faltar espaco, encurta a lista (sempre cabem pelo menos 3 opcoes).
+  var LIFT_MIN_OPTS = 3 * 40 + 12, LIFT_LIST_MAX = 164;
   function liftSheet() {
     var sh = app.querySelector('.sheet'); if (!sh) return;
     var vv = window.visualViewport, a = document.activeElement;
     var box = a && a.closest && a.closest('[data-cb]');
-    sh.style.translate = '';
-    if (!vv || !box || a.tagName !== 'INPUT') return;
-    var list = box.querySelector('.cb-list'), r = box.getBoundingClientRect();
-    var bottom = r.top + 43 + (list ? Math.min(list.scrollHeight, 164) : 0) + 12;
-    var d = Math.round(bottom - (vv.offsetTop + vv.height));
-    if (d <= 0) return;
-    d = Math.min(d, Math.max(0, sh.getBoundingClientRect().top - 8));
-    sh.style.transition = 'translate .2s ease'; sh.style.translate = '0 ' + (-d) + 'px';
+    var cur = parseFloat(String(sh.style.translate || '').split(' ')[1]) || 0;   // translateY atual (<= 0)
+    var list = box && box.querySelector('.cb-list');
+    if (!vv || !box || !list || a.tagName !== 'INPUT') {
+      if (cur) { sh.style.transition = 'translate .2s ease'; sh.style.translate = ''; }
+      Array.prototype.forEach.call(app.querySelectorAll('.cb-list'), function (l) { l.style.maxHeight = ''; });
+      return;
+    }
+    var natTop = box.getBoundingClientRect().top - cur;
+    var visBottom = vv.offsetTop + vv.height;
+    var want = Math.min(list.scrollHeight, LIFT_LIST_MAX) + 12;
+    var d = Math.max(0, natTop + 43 + want - visBottom);
+    d = Math.min(d, natTop - 8);                       // o campo nao sai pelo topo (se ja estiver cortado, desce um pouco)
+    var avail = visBottom - (natTop - d) - 43 - 8;     // espaco que sobra abaixo do campo
+    list.style.maxHeight = avail >= LIFT_LIST_MAX ? '' : Math.max(LIFT_MIN_OPTS - 12, avail) + 'px';
+    if (Math.abs(d + cur) > 1) { sh.style.transition = 'translate .2s ease'; sh.style.translate = d ? '0 ' + (-d) + 'px' : ''; }
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', liftSheet);
     window.visualViewport.addEventListener('scroll', liftSheet);
   }
-  app.addEventListener('focusin', function () { setTimeout(liftSheet, 320); });
+  // o teclado pode demorar para abrir: reavalia algumas vezes depois do foco
+  app.addEventListener('focusin', function () { [120, 350, 700].forEach(function (ms) { setTimeout(liftSheet, ms); }); });
   app.addEventListener('focusout', function () { setTimeout(liftSheet, 260); });
+  app.addEventListener('input', function () { setTimeout(liftSheet, 0); });
   app.addEventListener('input', function (e) {
     var f = e.target.closest && e.target.closest('[data-field]');
     if (!f) return;
