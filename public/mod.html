@@ -57,10 +57,20 @@
     var rows = document.getElementById('rows');
     var sel = document.getElementById('p'), only = (location.search.match(/[?&]only=([^&]+)/) || [])[1];
     var msg = document.getElementById('msg');
+    // grupos: Usuarios (P...), Especialistas (E1, E2...) e Ensaio (TESTE). Nunca misturados.
+    var GRUPOS = [['u', 'Usuários'], ['e', 'Especialistas'], ['t', 'Ensaio']];
+    function grupo(id) { return /^TESTE/i.test(id) ? 't' : /^E\d/i.test(id) ? 'e' : 'u'; }
+    function agrupar(ids) {
+      return GRUPOS.map(function (g) { return { k: g[0], nome: g[1], ids: ids.filter(function (id) { return grupo(id) === g[0]; }) }; }).filter(function (g) { return g.ids.length; });
+    }
     function cls(s) { return String(s || '').split(' ')[0]; }
     function render(data) {
       var ids = Object.keys(data);
       if (only && data[only]) ids = [only];
+      var grupos = agrupar(ids);
+      ids = [].concat.apply([], grupos.map(function (g) { return g.ids; }));
+      var tit = {};
+      if (!(only && data[only])) grupos.forEach(function (g) { tit[g.ids[0]] = g.nome; });
       rows.innerHTML = ids.map(function (id) {
         var r = data[id];
         var g = r.gate || {};
@@ -70,13 +80,14 @@
         Object.keys(window.TASKS || {}).forEach(function (k) { window.TASKS[k].forEach(function (t) { if (t.id === tid) ttxt = t.texto; }); });
         var apOk = g.px === 'open' && /Fazendo B2/.test(g.label || '');
         var now = !g.online ? '<span style="color:#949ba8">offline</span>' : '<span style="color:#1a7f37">● no site</span> · ' + (g.label || '') + (wait && ttxt ? '<br><small>Ler: \u201c' + ttxt + '\u201d</small>' : '');
-        return '<tr' + (wait ? ' style="background:#fff7e0"' : '') + '><td>' + id + '</td><td>' + now + '</td><td>' + (r.ordem || '') + '</td>' +
+        var head = tit[id] ? '<tr><td colspan="6" style="background:#172030;color:#fff;font-weight:600;font-size:13px;letter-spacing:.03em;text-transform:uppercase">' + tit[id] + '</td></tr>' : '';
+        return head + '<tr' + (wait ? ' style="background:#fff7e0"' : '') + '><td>' + id + '</td><td>' + now + '</td><td>' + (r.ordem || '') + '</td>' +
           '<td><span class="st ' + cls(r.A) + '">' + r.A + '</span></td>' +
           '<td><span class="st ' + cls(r.B) + '">' + r.B + '</span></td>' +
           '<td>' + (wait ? '<button data-rel="' + id + '">Liberar ' + tid + '</button>' : '<button class="sec" disabled style="opacity:.5;cursor:default">Nada para liberar</button>') + '<br>' + (g.payRecv ? '<small style="color:#1a7f37">Pagamento aprovado ' + g.payRecv + 'x ✓</small><br>' : '') + '<button class="sec" data-appr="' + id + '"' + (apOk ? ' style="margin-top:4px"' : ' disabled style="margin-top:4px;opacity:.5;cursor:default"') + '>1. Aprovar pagamento</button>' + (apOk ? '' : '<br><small style="color:#949ba8">só na B2, com o Pix aberto na tela (na B1 ele expira de propósito). A emissão libera sozinha ~4 s depois.</small>') + '<br><button class="sec" data-skip="' + id + '" style="margin-top:4px;font-size:12px;padding:3px 8px">Encerrar tarefa</button>' + '<br><small>Reiniciar: ' + ['A', 'B', 'all'].map(function (k) { return '<button class="sec" style="color:#b3261e;border-color:#b3261e;padding:3px 8px;font-size:12px" data-zer="' + id + '" data-sc="' + k + '">' + (k === 'all' ? 'tudo' : 'só ' + k) + '</button>'; }).join('') + '</small></td></tr>';
       }).join('');
       if (sel.options.length !== ids.length) {
-        sel.innerHTML = ids.map(function (id) { return '<option>' + id + '</option>'; }).join('');
+        sel.innerHTML = (only && data[only]) ? '<option>' + only + '</option>' : grupos.map(function (g) { return '<optgroup label="' + g.nome + '">' + g.ids.map(function (id) { return '<option>' + id + '</option>'; }).join('') + '</optgroup>'; }).join('');
         if (only && data[only]) sel.value = only;
       }
     }

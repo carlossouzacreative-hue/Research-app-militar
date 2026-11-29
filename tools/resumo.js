@@ -24,6 +24,9 @@ const esc = (v) => {
 };
 const toCsv = (header, rows) => '﻿' + [header].concat(rows).map((r) => r.map(esc).join(';')).join('\n') + '\n';
 
+// grupos separados: nunca somar E nem TESTE com os usuarios
+const grupoDe = (id) => (/^TESTE/i.test(id) ? 'Ensaio (TESTE)' : /^E\d/i.test(id) ? 'Especialistas (E)' : 'Usuários (P)');
+const ORD = { 'Usuários (P)': 0, 'Especialistas (E)': 1, 'Ensaio (TESTE)': 2 };
 const taskRows = [];
 const screenRows = [];
 
@@ -93,27 +96,36 @@ for (const f of fs.readdirSync(SESS).filter((n) => n.endsWith('.jsonl')).sort())
       t.taps,
       t.dead,
       t.screens,
-      (flags[t.scenario] || []).join(' | ')
+      (flags[t.scenario] || []).join(' | '),
+      grupoDe(p)
     ]);
   }
   for (const k of Object.keys(screens).sort()) {
     const s = screens[k];
-    screenRows.push([p, s.scenario || '', s.task, s.screen, s.visits, num(s.ms)]);
+    screenRows.push([p, s.scenario || '', s.task, s.screen, s.visits, num(s.ms), grupoDe(p)]);
   }
 }
+
+const porGrupo = (a, b) => ORD[a[a.length - 1]] - ORD[b[b.length - 1]]; // estavel: mantem a ordem dentro do grupo
+taskRows.sort(porGrupo);
+screenRows.sort(porGrupo);
 
 fs.writeFileSync(
   path.join(DATA, 'resumo_tarefas.csv'),
   toCsv(
-    ['participante', 'ordem', 'cenario', 'tarefa', 'posicao', 'resultado', 'ate_tela_sucesso_s', 'tempo_total_s', 'toques', 'toques_mortos', 'telas_vistas', 'marcacoes_moderador'],
+    ['participante', 'ordem', 'cenario', 'tarefa', 'posicao', 'resultado', 'ate_tela_sucesso_s', 'tempo_total_s', 'toques', 'toques_mortos', 'telas_vistas', 'marcacoes_moderador', 'grupo'],
     taskRows
   )
 );
 fs.writeFileSync(
   path.join(DATA, 'resumo_telas.csv'),
-  toCsv(['participante', 'cenario', 'tarefa', 'tela', 'visitas', 'tempo_total_s'], screenRows)
+  toCsv(['participante', 'cenario', 'tarefa', 'tela', 'visitas', 'tempo_total_s', 'grupo'], screenRows)
 );
 
 console.log('Resumo gerado:');
 console.log('  ' + path.join('data', 'resumo_tarefas.csv') + ' (' + taskRows.length + ' linhas)');
 console.log('  ' + path.join('data', 'resumo_telas.csv') + ' (' + screenRows.length + ' linhas)');
+const cont = {};
+taskRows.forEach((r) => { const g = r[r.length - 1]; (cont[g] = cont[g] || new Set()).add(r[0]); });
+console.log('Participantes com log, por grupo (nao somar entre grupos):');
+Object.keys(ORD).forEach((g) => { if (cont[g]) console.log('  ' + g + ': ' + cont[g].size); });

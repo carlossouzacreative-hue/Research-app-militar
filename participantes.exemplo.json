@@ -28,5 +28,20 @@
     "ordem": "BA",
     "A": "Pendente",
     "B": "Pendente"
+  },
+  "E1": {
+    "ordem": "AB",
+    "A": "Pendente",
+    "B": "Pendente"
+  },
+  "E2": {
+    "ordem": "BA",
+    "A": "Pendente",
+    "B": "Pendente"
+  },
+  "TESTE": {
+    "ordem": "AB",
+    "A": "Pendente",
+    "B": "Pendente"
   }
 }

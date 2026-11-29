@@ -37,6 +37,8 @@ Se o PowerShell bloquear scripts: `Set-ExecutionPolicy -Scope Process Bypass` e 
 
 O endereço do túnel muda a cada vez que ele é reiniciado. Mande o link novo para cada pessoa. Ctrl+C encerra tudo.
 
+Os especialistas (E1 e E2) e o ensaio (TESTE) ficam em grupos separados dos usuários (P1 a P6) no painel, nas anotações e nos relatórios. Para os especialistas, as anotações têm o bloco "Revisão de especialista".
+
 Teste sozinho antes, com o link do P1 no seu celular, e depois apague a pasta `data\sessions`.
 
 ## Controle por PowerShell

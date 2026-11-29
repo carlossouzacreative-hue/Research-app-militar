@@ -176,6 +176,12 @@ function semNome(p, e) {
   return o;
 }
 
+function semNomeDeep(v, words) {
+  if (typeof v === 'string') return maskNome(v, words);
+  if (Array.isArray(v)) return v.map(function (x) { return semNomeDeep(x, words); });
+  if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = semNomeDeep(v[k], words); return o; }
+  return v;
+}
 function appendEvents(p, events) {
   const file = path.join(SESSIONS, p + '.jsonl');
   const ts = Date.now();
@@ -353,6 +359,9 @@ async function handleApi(req, res, url) {
       const p = safeId(body && body.p);
       if (!p || !body.data || typeof body.data !== 'object') return json(res, 400, { erro: 'dados invalidos' });
       body.data.atualizado = Date.now();
+      // privacidade: o nome (completo ou qualquer parte) nunca fica nas notas
+      const nw = nomePalavras(p);
+      if (nw.length) body.data = semNomeDeep(body.data, nw);
       fs.writeFileSync(path.join(NOTAS, p + '.json'), JSON.stringify(body.data, null, 2));
       return json(res, 200, { ok: true });
     }

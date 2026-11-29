@@ -67,8 +67,18 @@ try {
     Write-Host ''
     Write-Host 'Links dos participantes (mande o link da pessoa na hora do teste):' -ForegroundColor Cyan
     $parts = Get-Content (Join-Path $root 'data\participantes.json') -Raw | ConvertFrom-Json
-    foreach ($prop in $parts.PSObject.Properties) {
-      Write-Host ("  {0} (ordem {1}): {2}/?p={0}" -f $prop.Name, $prop.Value.ordem, $url)
+    $grupos = @(
+      @{ Nome = 'Usuários';      Filtro = { $_.Name -notmatch '^(E\d|TESTE)' } },
+      @{ Nome = 'Especialistas'; Filtro = { $_.Name -match '^E\d' } },
+      @{ Nome = 'Ensaio';        Filtro = { $_.Name -match '^TESTE' } }
+    )
+    foreach ($g in $grupos) {
+      $lin = @($parts.PSObject.Properties | Where-Object $g.Filtro)
+      if ($lin.Count -eq 0) { continue }
+      Write-Host ("  [{0}]" -f $g.Nome) -ForegroundColor DarkCyan
+      foreach ($prop in $lin) {
+        Write-Host ("  {0} (ordem {1}): {2}/?p={0}" -f $prop.Name, $prop.Value.ordem, $url)
+      }
     }
     $token = (Get-Content (Join-Path $root 'data\token.txt') -Raw).Trim()
     Write-Host ''
