@@ -490,10 +490,12 @@
     if (dest) go(dest);
   });
   // campos com lista (município, motivo, unidade): abre ao focar e filtra ao digitar
+  // minusculas e sem acentos: "sao" encontra "São Paulo"
+  function fold(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function filterCb(box, typed) {
-    var inp = box.querySelector('input'), q = typed ? inp.value.trim().toLowerCase() : '', n = 0;
+    var inp = box.querySelector('input'), q = typed ? fold(inp.value.trim()) : '', n = 0;
     Array.prototype.forEach.call(box.querySelectorAll('.o[data-ui]'), function (it) {
-      var show = !q || it.textContent.toLowerCase().indexOf(q) >= 0;
+      var show = !q || fold(it.textContent).indexOf(q) >= 0;
       it.style.display = show ? '' : 'none';
       if (show) n++;
     });

@@ -18,7 +18,7 @@
   var PROCESS_MS = 4000;    // tempo da "emissão em processo" depois do pagamento
   var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   var PIX_CODE = '00020126580014br.gov.bcb.pix0136exercito-cdi-ficticio-520400005303986540560.005802BR6304A1B2';
-  var LISTS = { municipio: ['Itajaí', 'Goiânia', 'Jataí', 'São Paulo', 'Rio de Janeiro'], motivo: ['Emissão de documento', 'Regularização', 'Alistamento'], unidade: ['Unidade Centro', 'Unidade Norte', 'Unidade Sul'] };
+  var LISTS = { municipio: ['Anápolis', 'Aparecida de Goiânia', 'Aracaju', 'Belém', 'Belo Horizonte', 'Betim', 'Boa Vista', 'Brasília', 'Campinas', 'Campo Grande', 'Contagem', 'Cuiabá', 'Curitiba', 'Florianópolis', 'Fortaleza', 'Goiânia', 'Guarulhos', 'Itajaí', 'Jataí', 'João Pessoa', 'Juiz de Fora', 'Macapá', 'Maceió', 'Manaus', 'Natal', 'Osasco', 'Palmas', 'Porto Alegre', 'Porto Velho', 'Recife', 'Ribeirão Preto', 'Rio Branco', 'Rio de Janeiro', 'Rio Verde', 'Salvador', 'Santo André', 'Santos', 'São Bernardo do Campo', 'São José dos Campos', 'São Luís', 'São Paulo', 'Sorocaba', 'Teresina', 'Uberlândia', 'Vitória'], motivo: ['Emissão de documento', 'Regularização', 'Alistamento'], unidade: ['Unidade Centro', 'Unidade Norte', 'Unidade Sul'] };
   var DEFAULT_BOOKING = { data: '2026-11-25', hora: '16:00', unidade: 'Unidade Centro', municipio: 'Itajaí', motivo: 'Emissão de documento' };
 
   var P = (window.PROTO = {
