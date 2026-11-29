@@ -54,6 +54,17 @@
   var TODAY_BR = '19/11/2026';
   function setLog(st) { var l = P.pixLog || (P.pixLog = []); if (l.length) l[l.length - 1].st = st; }
   function expirePix() { P.pix.status = 'expired'; setLog('Expirado'); }
+  // Timer global do 1o Pix (so na tarefa B1): se a pessoa sair da B05 antes dos 10 s, o tick da tela para;
+  // este timer leva a pessoa a B06 (tela de sucesso da B1) quando o Pix expira, esteja ela onde estiver.
+  var pixGlobal = null;
+  function armPixGlobal() {
+    clearTimeout(pixGlobal); pixGlobal = null;
+    if (P.curTask !== 'B1' || P.pix.n !== 1 || P.pix.status !== 'open') return;
+    pixGlobal = setTimeout(function () {
+      pixGlobal = null;
+      if (P.curTask === 'B1' && P.pix.status === 'open' && pixLeft() <= 0) { expirePix(); P.go('B06'); }
+    }, Math.max(0, (PIX_TTL_FIRST - 1) * 1000 - (Date.now() - P.pix.t0)) + 150);
+  }
   function docState() {
     if (P.pix.status === 'paid') return ready() ? 'ready' : 'proc';
     if (P.pix.status === 'open' && pixLeft() <= 0) expirePix();
@@ -480,7 +491,7 @@
       try { localStorage.setItem('bk_' + P.pid, JSON.stringify(P.booking)); } catch (e) {}
       return 'A06';
     },
-    'pix-gen': function () { P.pix.status = 'open'; P.pix.t0 = Date.now(); P.pix.n = (P.pix.n || 0) + 1; (P.pixLog || (P.pixLog = [])).push({ date: TODAY_BR, st: 'Aberto' }); return 'B05'; },
+    'pix-gen': function () { P.pix.status = 'open'; P.pix.t0 = Date.now(); P.pix.n = (P.pix.n || 0) + 1; (P.pixLog || (P.pixLog = [])).push({ date: TODAY_BR, st: 'Aberto' }); armPixGlobal(); return 'B05'; },
     'pix-paid': function () {
       P.pix.status = 'paid';
       P.pix.paidAt = Date.now();
@@ -497,8 +508,10 @@
     if (sc === 'A') { P.booking = null; try { localStorage.removeItem('bk_' + P.pid); } catch (e) {} }
     else { try { P.booking = JSON.parse(localStorage.getItem('bk_' + P.pid)) || null; } catch (e) { P.booking = null; } }
     P.pix = { status: 'none', t0: 0, paidAt: 0, n: 0 }; P.payOk = false; P.pixLog = []; P.from = null; P.sheetBase = null;
+    clearTimeout(pixGlobal); pixGlobal = null; P.curTask = null;
   };
   P.onTaskStart = function (task) {
+    clearTimeout(pixGlobal); pixGlobal = null; P.curTask = task.id;
     P.form = {}; P.errors = {}; P.ui.pop = null; P.from = null; P.sheetBase = null;
     if (task.id === 'A2' && !P.booking) P.booking = DEFAULT_BOOKING;
     if (task.id === 'B1') { P.pix = { status: 'none', t0: 0, paidAt: 0, n: 0 }; P.payOk = false; P.pixLog = []; }
